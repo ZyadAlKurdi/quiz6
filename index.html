@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار جمناستك G1 - زياد طارق عزيز</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2980b9; --secondary: #2c3e50; --wrong: #e74c3c; --correct: #27ae60; --bg: #f4f7f6; }
+        body { font-family: 'Tajawal', sans-serif; background-color: var(--bg); margin: 0; padding: 20px; }
+        .quiz-container { background: white; width: 100%; max-width: 900px; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: 0 auto; }
+        h1 { text-align: center; color: var(--secondary); border-bottom: 3px solid var(--primary); padding-bottom: 15px; }
+        .stats { display: flex; justify-content: space-between; background: #eee; padding: 10px 20px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; }
+        .question { font-size: 20px; color: var(--secondary); line-height: 1.6; margin-bottom: 25px; border-right: 5px solid var(--primary); padding-right: 15px; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        button.option { padding: 15px; border: 2px solid #ddd; border-radius: 12px; background: #fff; cursor: pointer; transition: 0.3s; font-family: 'Tajawal'; font-size: 16px; text-align: right; }
+        button.option:hover:not([disabled]) { border-color: var(--primary); background: #f9f9f9; }
+        button.correct { background: var(--correct) !important; color: white; border-color: #1e8449; }
+        button.wrong { background: var(--wrong) !important; color: white; border-color: #a93226; }
+        .result-screen { display: none; text-align: center; }
+        .final-score { font-size: 40px; color: var(--primary); margin: 20px 0; }
+        .review-section { margin-top: 40px; text-align: right; display: none; }
+        .review-item { background: #fff; border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 10px; }
+        .review-q { font-weight: bold; margin-bottom: 10px; color: var(--secondary); }
+        .review-opt { font-size: 14px; margin: 5px 0; padding: 5px; border-radius: 5px; }
+        .opt-correct { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .opt-wrong { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .btn-action { padding: 15px 30px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin: 10px; transition: 0.3s; }
+        .btn-pdf { background: #2980b9; color: white; }
+        .btn-reload { background: var(--correct); color: white; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-box">
+        <h1>اختبار جمناستك</h1>
+        <div class="stats">
+            <span>السؤال: <span id="q-num">1</span> / 40</span>
+            <span>النتيجة: <span id="score">0</span></span>
+        </div>
+        <div id="question" class="question">جاري التحميل...</div>
+        <div id="options" class="options"></div>
+    </div>
+
+    <div id="result-box" class="result-screen">
+        <h1>انتهى الاختبار</h1>
+        <div class="final-score" id="final-res">0 / 40</div>
+        <div id="percent" style="font-size: 24px; font-weight: bold; margin-bottom: 20px;"></div>
+        <button onclick="window.print()" class="btn-action btn-pdf">تحميل النتيجة كـ PDF 📄</button>
+        <button onclick="location.reload()" class="btn-action btn-reload">إعادة الاختبار 🔄</button>
+        <div id="review-area" class="review-section">
+            <h2 style="border-bottom: 2px solid var(--secondary);">مراجعة الإجابات:</h2>
+            <div id="review-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const rawData = [
+    { q: "تُعد القفزة العربية من المهارات الأساسية لأنها:", a: ["مهارة توازن فقط", "حركة ربط لكثير من الحركات الأكروباتيكية", "مهارة دفاعية", "مهارة هبوط فقط"], c: "حركة ربط لكثير من الحركات الأكروباتيكية" },
+    { q: "من أهم المتطلبات قبل تعلم القفزة العربية:", a: ["إتقان الوقوف على الرأس", "إتقان العجلة البشرية (الكارتويل)", "تعلم الوثب الطويل", "الجري السريع"], c: "إتقان العجلة البشرية (الكارتويل)" },
+    { q: "يبدأ الاقتراب في القفزة العربية بـ:", a: ["خطوة واحدة", "خطوتين أو ثلاث خطوات", "خمس خطوات", "بدون اقتراب"], c: "خطوتين أو ثلاث خطوات" },
+    { q: "عند بداية القفزة العربية يجب:", a: ["خفض الذراعين", "رفع الذراعين أماماً عالياً", "وضع اليدين خلفاً", "ثني الركبتين فقط"], c: "رفع الذراعين أماماً عالياً" },
+    { q: "يتم لف الجذع في بداية الأداء بمقدار:", a: ["45 درجة", "90 درجة", "180 درجة", "360 درجة"], c: "90 درجة" },
+    { q: "من الأخطاء الشائعة في القفزة العربية:", a: ["الدفع القوي بقدم الارتكاز", "مرجحة الرجل القائدة جانباً", "ضم الرجلين", "القفز عالياً"], c: "مرجحة الرجل القائدة جانباً" },
+    { q: "عدم الدفع بقدم الارتكاز يؤدي إلى:", a: ["تحسين الأداء", "خطأ فني في الأداء", "زيادة السرعة", "تحسين الهبوط"], c: "خطأ فني في الأداء" },
+    { q: "في نهاية القفزة العربية يجب:", a: ["الجلوس", "القفز عالياً والذراعان جانباً", "الانحناء للأمام", "التوقف مباشرة"], c: "القفز عالياً والذراعان جانباً" },
+    { q: "قفزة اليدين الأمامية هي:", a: ["دوران حول المحور الطولي", "دوران حول المحور العرضي", "حركة مشي", "مهارة توازن ثابت"], c: "دوران حول المحور العرضي" },
+    { q: "تؤدى قفزة اليدين الأمامية غالباً من:", a: ["الجلوس", "الركضة التقربية", "الوقوف الثابت", "القفز من مكان مرتفع فقط"], c: "الركضة التقربية" },
+    { q: "من متطلبات الأداء الكامل لقفزة اليدين الأمامية:", a: ["طيران منخفض", "طيران عال مع الجسم ممدوداً", "ثني الجسم", "دوران بطيء"], c: "طيران عال مع الجسم ممدوداً" },
+    { q: "في قفزة اليدين الأمامية يجب أن تكون الرجل القائدة:", a: ["للخلف", "أماماً عالياً", "مثنية دائماً", "جانبية"], c: "أماماً عالياً" },
+    { q: "عند الوصول لوضع الوقوف على اليدين يجب:", a: ["ثني الذراعين", "امتداد الذراعين كاملاً", "غلق العينين", "ضم الرأس"], c: "امتداد الذراعين كاملاً" },
+    { q: "من الأخطاء الشائعة في قفزة اليدين الأمامية:", a: ["الاقتراب الصحيح", "عدم امتداد الذراعين للأمام", "الدفع القوي", "الهبوط على المشطين"], c: "عدم امتداد الذراعين للأمام" },
+    { q: "الهبوط الصحيح في قفزة اليدين الأمامية يكون على:", a: ["الكعبين مباشرة", "المشطين أولاً", "الركبتين", "اليدين"], c: "المشطين أولاً" },
+    { q: "من طرق المساعدة في قفزة اليدين الأمامية:", a: ["الوقوف بعيداً", "جلوس المساعد بجانب اللاعب ووضع اليدين على الظهر", "عدم استخدام مساعد", "الجري فقط"], c: "جلوس المساعد بجانب اللاعب ووضع اليدين على الظهر" },
+    { q: "السبب الرئيسي للدفع باليدين في قفزة اليدين الأمامية هو:", a: ["تقليل السرعة", "الحصول على طيران الجسم بشكل مشدود", "إيقاف الحركة", "الجلوس"], c: "الحصول على طيران الجسم بشكل مشدود" },
+    { q: "من الأخطاء الشائعة في القفزة العربية (مكرر):", a: ["عدم وصول الجسم لوضع الوقوف على اليدين", "رفع الذراعين", "ضم الرجلين", "الاقتراب الصحيح"], c: "عدم وصول الجسم لوضع الوقوف على اليدين" },
+    { q: "تنتمي القفزة العربية إلى:", a: ["الحركات الإيقاعية", "الحركات الأكروباتيكية", "ألعاب القوى", "الألعاب الجماعية"], c: "الحركات الأكروباتيكية" },
+    { q: "الهدف من رسم خط على البساط أثناء التدريب هو:", a: ["زيادة السرعة", "المحافظة على مسار الحركة الصحيح", "تقليل التعب", "تحسين الهبوط فقط"], c: "المحافظة على مسار الحركة الصحيح" },
+    { q: "في القفزة العربية يجب أن يكون اتجاه النظر:", a: ["للأسفل دائماً", "للأمام أثناء البداية", "للخلف", "للأعلى فقط"], c: "للأمام أثناء البداية" },
+    { q: "من مراحل القفزة العربية:", a: ["الاقتراب – الارتقاء – الطيران – الهبوط", "الجري – القفز فقط", "الوقوف – الجلوس", "الدفع – التوقف"], c: "الاقتراب – الارتقاء – الطيران – الهبوط" },
+    { q: "في القفزة العربية يتم وضع اليدين على الأرض:", a: ["معاً في نفس اللحظة", "بالتتابع (يد ثم الأخرى)", "بدون استخدام اليدين", "ببطء شديد"], c: "بالتتابع (يد ثم الأخرى)" },
+    { q: "يجب أن يكون الجسم أثناء الطيران في القفزة العربية:", a: ["مثني", "مفرود ومشدود", "مائل للأمام", "مرتخي"], c: "مفرود ومشدود" },
+    { q: "عند أداء قفزة اليدين الأمامية، الدفع بالقدمين يكون:", a: ["ضعيف", "قوي وسريع", "بطيء", "غير مهم"], c: "قوي وسريع" },
+    { q: "من الأخطاء في قفزة اليدين الأمامية:", a: ["رفع الذراعين", "ثني الجسم أثناء الطيران", "الدفع القوي", "النظر للأمام"], c: "ثني الجسم أثناء الطيران" },
+    { q: "في قفزة اليدين الأمامية، توضع اليدين على الأرض:", a: ["بعيدتين جداً", "أمام الجسم مباشرة وبمسافة مناسبة", "خلف الجسم", "بدون ترتيب"], c: "أمام الجسم مباشرة وبمسافة مناسبة" },
+    { q: "الهدف من الاقتراب في القفزات الأرضية هو:", a: ["التسلية", "إعطاء زخم وسرعة للحركة", "إبطاء الحركة", "التوازن فقط"], c: "إعطاء زخم وسرعة للحركة" },
+    { q: "من صفات الأداء الجيد للقفزة العربية:", a: ["بطء الحركة", "الانسيابية والترابط الحركي", "التوقف بين المراحل", "القفز المنخفض"], c: "الانسيابية والترابط الحركي" },
+    { q: "في نهاية القفزة العربية يجب (مكرر):", a: ["السقوط", "التوازن والثبات", "الجلوس", "الانحناء للخلف"], c: "التوازن والثبات" },
+    { q: "عند الهبوط في القفزات يجب:", a: ["فرد الركبتين تماماً", "ثني الركبتين لامتصاص الصدمة", "الهبوط على الكعب", "السقوط للأمام"], c: "ثني الركبتين لامتصاص الصدمة" },
+    { q: "من العوامل المؤثرة في نجاح القفزات:", a: ["القوة والمرونة والتوازن", "الطول فقط", "الوزن فقط", "العمر فقط"], c: "القوة والمرونة والتوازن" },
+    { q: "القفزة العربية تشبه في أدائها:", a: ["الوقوف على الرأس", "العجلة البشرية مع دوران إضافي", "المشي", "القفز العمودي"], c: "العجلة البشرية مع دوران إضافي" },
+    { q: "في قفزة اليدين الأمامية، يجب أن يكون الدفع باليدين:", a: ["ضعيف", "قوي لرفع الجسم للأعلى", "غير مهم", "بطيء"], c: "قوي لرفع الجسم للأعلى" },
+    { q: "من الأخطاء الشائعة (مكرر):", a: ["ثني الذراعين أثناء الارتكاز على اليدين", "مد الذراعين", "النظر للأمام", "التوازن"], c: "ثني الذراعين أثناء الارتكاز على اليدين" },
+    { q: "في القفزة العربية، الرجل القائدة تكون:", a: ["ثابتة", "ممدودة وتقود الحركة", "مثنية دائماً", "غير مهمة"], c: "ممدودة وتقود الحركة" },
+    { q: "الهدف من التدريب على الحائط:", a: ["اللعب", "تعلم الوضع الصحيح للجسم (الوقوف على اليدين)", "الراحة", "زيادة السرعة"], c: "تعلم الوضع الصحيح للجسم (الوقوف على اليدين)" },
+    { q: "يجب أن يكون الهبوط في القفزات:", a: ["عشوائي", "متزن وآمن", "سريع جداً", "بدون تحكم"], c: "متزن وآمن" },
+    { q: "في قفزة اليدين الأمامية، الجسم أثناء الطيران يكون:", a: ["مثني", "مستقيم ومشدود", "ملتف", "منخفض"], c: "مستقيم ومشدود" },
+    { q: "من أهم عناصر السلامة:", a: ["الإهمال", "استخدام بساط مناسب ومساعدة المدرب", "السرعة فقط", "القفز بدون تدريب"], c: "استخدام بساط مناسب ومساعدة المدرب" }
+];
+
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let userAnswers = [];
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function startQuiz() {
+    questions = [...rawData];
+    loadQuestion();
+}
+
+function loadQuestion() {
+    if (currentQ >= questions.length) {
+        showResults();
+        return;
+    }
+    const qData = questions[currentQ];
+    document.getElementById("question").innerText = qData.q;
+    document.getElementById("q-num").innerText = currentQ + 1;
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    let currentOptions = [...qData.a];
+    shuffleArray(currentOptions); // جعل الأجوبة عشوائية الأماكن
+    currentOptions.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.className = "option";
+        btn.onclick = () => checkAnswer(btn, opt, qData.c);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn, selected, correct) {
+    const allBtns = document.querySelectorAll(".option");
+    allBtns.forEach(b => b.disabled = true);
+    userAnswers.push({ q: questions[currentQ].q, options: questions[currentQ].a, selected: selected, correct: correct });
+    if (selected === correct) {
+        btn.classList.add("correct");
+        score++;
+    } else {
+        btn.classList.add("wrong");
+        allBtns.forEach(b => { if (b.innerText === correct) b.classList.add("correct"); });
+    }
+    document.getElementById("score").innerText = score;
+    setTimeout(() => { currentQ++; loadQuestion(); }, 1000);
+}
+
+function showResults() {
+    document.getElementById("quiz-box").style.display = "none";
+    document.getElementById("result-box").style.display = "block";
+    document.getElementById("final-res").innerText = score + " / 40";
+    let per = Math.round((score / 40) * 100);
+    document.getElementById("percent").innerText = "النسبة: " + per + "%";
+    generateReview();
+}
+
+function generateReview() {
+    const reviewList = document.getElementById("review-list");
+    reviewList.innerHTML = "";
+    userAnswers.forEach((item, index) => {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "review-item";
+        let opts = "";
+        item.options.forEach(o => {
+            let cls = "";
+            if (o === item.correct) cls = "opt-correct";
+            else if (o === item.selected) cls = "opt-wrong";
+            opts += `<div class="review-opt ${cls}">${o}</div>`;
+        });
+        itemDiv.innerHTML = `<div class="review-q">${index + 1}. ${item.q}</div>${opts}`;
+        reviewList.appendChild(itemDiv);
+    });
+    document.getElementById("review-area").style.display = "block";
+}
+
+startQuiz();
+</script>
+</body>
+</html>
